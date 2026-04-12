@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>SIREQ Admin</title>
+
+<style>
+
+/* ===== FONDO ===== */
+body{
+  font-family: Arial;
+  background:#F4F6F8;
+  color:black;
+  margin:0;
+}
+
+/* ===== HEADER ===== */
+.header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:15px;
+  background:#3F6FA8;
+  color:white;
+}
+
+.header h1{
+  margin:0;
+}
+
+/* ===== LOGOUT ===== */
+.logout{
+  background:#C21875;
+  color:white;
+  border:none;
+  padding:8px 12px;
+  cursor:pointer;
+  border-radius:5px;
+  width:auto;
+}
+
+.logout:hover{
+  background:#A11460;
+}
+
+/* ===== CONTENIDO ===== */
+.container{
+  text-align:center;
+  padding:20px;
+}
+
+/* ===== FILTROS ===== */
+.filtros{
+  margin:20px;
+}
+
+/* INPUTS */
+input[type="date"]{
+  padding:8px;
+  border:1px solid #E5E7EB;
+  border-radius:5px;
+  margin:5px;
+}
+
+/* BOTONES GENERALES */
+button{
+  padding:8px 12px;
+  margin:5px;
+  border:none;
+  cursor:pointer;
+  border-radius:5px;
+}
+
+/* BOTON EXPORTAR / ACTUALIZAR */
+.filtros button, .container > button{
+  background:#3F6FA8;
+  color:white;
+}
+
+.filtros button:hover, .container > button:hover{
+  background:#2e5280;
+}
+
+/* ===== TABLA ===== */
+table{
+  width:80%;
+  margin:20px auto;
+  border-collapse: collapse;
+  background:white;
+  color:black;
+  box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+
+th, td{
+  padding:10px;
+  border:1px solid #E5E7EB;
+}
+
+th{
+  background:#3F6FA8;
+  color:white;
+}
+
+/* ===== BOTONES ACCIONES ===== */
+.cancelar{
+  background:#C21875;
+  color:white;
+}
+
+.cancelar:hover{
+  background:#A11460;
+}
+
+.editar{
+  background:#3F6FA8;
+  color:white;
+}
+
+.editar:hover{
+  background:#2e5280;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <h1>SIREQ Admin</h1>
+  <button class="logout" onclick="logout()">Cerrar sesión</button>
+</div>
+
+<div class="container">
+
+<!-- FILTRO POR FECHA -->
+<div class="filtros">
+  <label>Desde:</label>
+  <input type="date" id="desde">
+  
+  <label>Hasta:</label>
+  <input type="date" id="hasta">
+
+  <button onclick="exportar()">Exportar por fecha</button>
+</div>
+
+<button onclick="cargar()">Actualizar</button>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Usuario</th>
+      <th>Fecha</th>
+      <th>Estado</th>
+      <th>Acción</th>
+    </tr>
+  </thead>
+  <tbody id="tabla"></tbody>
+</table>
+
+</div>
+
+<script>
+
+const API = "http://localhost:3000/api";
+
+// PROTECCION
+const rol = localStorage.getItem("rol");
+if(rol !== "admin"){
+  window.location.href = "index.html";
+}
+
+// CARGAR
+function cargar(){
+
+  fetch(API + "/reservas")
+  .then(res => res.json())
+  .then(data => {
+
+    let html = "";
+
+    data.forEach(r => {
+
+      html += `
+      <tr>
+        <td>${r.id}</td>
+        <td>${r.usuario}</td>
+        <td>${r.fecha || "Sin fecha"}</td>
+        <td>${r.estado || "Activa"}</td>
+        <td>
+          <button class="cancelar" onclick="cancelar(${r.id})">Cancelar</button>
+          <button class="editar" onclick="editar(${r.id})">Editar</button>
+        </td>
+      </tr>
+      `;
+    });
+
+    document.getElementById("tabla").innerHTML = html;
+  });
+}
+
+// CANCELAR
+function cancelar(id){
+  fetch(API + "/reservas/" + id, { method:"PUT" })
+  .then(() => cargar());
+}
+
+// EDITAR
+function editar(id){
+
+  const nuevo = prompt("Nuevo estado:");
+
+  if(!nuevo) return;
+
+  fetch(API + "/reservas")
+  .then(res => res.json())
+  .then(data => {
+
+    data = data.map(r => {
+      if(r.id == id){
+        r.estado = nuevo;
+      }
+      return r;
+    });
+
+    fetch(API + "/guardarReservas", {
+      method:"POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(data)
+    })
+    .then(() => cargar());
+
+  });
+
+}
+
+// EXPORTAR CON FECHA
+function exportar(){
+
+  const desde = document.getElementById("desde").value;
+  const hasta = document.getElementById("hasta").value;
+
+  fetch(API + "/reservas")
+  .then(res => res.json())
+  .then(data => {
+
+    const filtradas = data.filter(r => {
+      if(!r.fecha) return false;
+      return r.fecha >= desde && r.fecha <= hasta;
+    });
+
+    let csv = "ID,Usuario,Fecha,Estado\n";
+
+    filtradas.forEach(r => {
+      csv += `${r.id},${r.usuario},${r.fecha},${r.estado}\n`;
+    });
+
+    const blob = new Blob([csv]);
+    const url = window.URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "reservas_filtradas.csv";
+    a.click();
+
+  });
+
+}
+
+// LOGOUT
+function logout(){
+  localStorage.clear();
+  window.location.href = "index.html";
+}
+
+// AUTO LOAD
+cargar();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,42 @@
+[
+  {
+    "usuario": "admin",
+    "clave": "123456",
+    "rol": "admin"
+  },
+  {
+    "usuario": "saito",
+    "clave": "123456",
+    "rol": "usuario"
+  },
+  {
+    "usuario": "juan",
+    "correo": "juan@mail.com",
+    "clave": "123",
+    "rol": "usuario"
+  },
+  {
+    "usuario": "juanito",
+    "correo": "juan@gmail.com",
+    "clave": "123",
+    "rol": "usuario"
+  },
+  {
+    "usuario": "juanito2",
+    "correo": "juan@mail.com",
+    "clave": "123",
+    "rol": "usuario"
+  },
+  {
+    "usuario": "prueba1",
+    "correo": "juan@mail.com",
+    "clave": "123",
+    "rol": "usuario"
+  },
+  {
+    "usuario": "prueba4",
+    "correo": "juan@mail.com",
+    "clave": "123",
+    "rol": "usuario"
+  }
+]
